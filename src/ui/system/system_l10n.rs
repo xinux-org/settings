@@ -12,8 +12,8 @@ use std::{convert::identity, process::Command};
 #[derive(Debug)]
 pub struct SystemRegionLanguagePage {
     default_display_lang: String,
-    language_dialog: Controller<LanguageModel>,
-    region_dialog: Controller<RegionModel>,
+    language_dialog: Option<Controller<LanguageModel>>,
+    region_dialog: Option<Controller<RegionModel>>,
     is_rebuilded: bool,
 }
 
@@ -96,18 +96,10 @@ impl Component for SystemRegionLanguagePage {
         root: Self::Root,
         sender: ComponentSender<Self>,
     ) -> ComponentParts<Self> {
-        let language_dialog = LanguageModel::builder()
-            .launch(())
-            .forward(sender.input_sender(), identity);
-
-        let region_dialog = RegionModel::builder()
-            .launch(())
-            .forward(sender.input_sender(), identity);
-
         let model = SystemRegionLanguagePage {
             default_display_lang: String::new(),
-            language_dialog,
-            region_dialog,
+            language_dialog: None,
+            region_dialog: None,
             is_rebuilded: false,
         };
 
@@ -117,14 +109,24 @@ impl Component for SystemRegionLanguagePage {
     fn update(&mut self, message: Self::Input, sender: ComponentSender<Self>, root: &Self::Root) {
         match message {
             SystemRegionLanguageMsg::ShowLanguageDialog => {
-                self.language_dialog
-                    .widget()
-                    .present(Some(root));
+                let language_dialog = LanguageModel::builder()
+                    .launch(())
+                    .forward(sender.input_sender(), identity);
+                self.language_dialog = Some(language_dialog);
+
+                if let Some(d) = &self.language_dialog {
+                    d.widget().present(Some(root));
+                }
             }
             SystemRegionLanguageMsg::ShowRegionDialog => {
-                self.region_dialog
-                    .widget()
-                    .present(Some(root));
+                let region_dialog = RegionModel::builder()
+                    .launch(())
+                    .forward(sender.input_sender(), identity);
+                self.region_dialog = Some(region_dialog);
+
+                if let Some(d) = &self.region_dialog {
+                    d.widget().present(Some(root));
+                }
             }
             SystemRegionLanguageMsg::SetDefaultDisplayLang(lang) => {
                 self.default_display_lang = lang;
@@ -135,7 +137,9 @@ impl Component for SystemRegionLanguagePage {
                 sender.input(SystemRegionLanguageMsg::DoneRebuild);
             }
             SystemRegionLanguageMsg::Close => {
-                self.language_dialog.widget().close();
+                if let Some(d) = &self.language_dialog {
+                    d.widget().close();
+                }
             }
             SystemRegionLanguageMsg::LogOut => {
                 let _a = Command::new("gnome-session-quit")
