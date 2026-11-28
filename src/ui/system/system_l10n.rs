@@ -30,10 +30,11 @@ pub enum SystemRegionLanguageMsg {
 }
 
 #[relm4::component(pub)]
-impl SimpleComponent for SystemRegionLanguagePage {
+impl Component for SystemRegionLanguagePage {
     type Init = ();
     type Input = SystemRegionLanguageMsg;
     type Output = SystemPageMsg;
+    type CommandOutput = ();
 
     view! {
         adw::NavigationPage {
@@ -113,17 +114,17 @@ impl SimpleComponent for SystemRegionLanguagePage {
         let widgets = view_output!();
         ComponentParts { model, widgets }
     }
-    fn update(&mut self, message: Self::Input, sender: ComponentSender<Self>) {
+    fn update(&mut self, message: Self::Input, sender: ComponentSender<Self>, root: &Self::Root) {
         match message {
             SystemRegionLanguageMsg::ShowLanguageDialog => {
                 self.language_dialog
                     .widget()
-                    .present(relm4::main_application().active_window().as_ref());
+                    .present(Some(root));
             }
             SystemRegionLanguageMsg::ShowRegionDialog => {
                 self.region_dialog
                     .widget()
-                    .present(relm4::main_application().active_window().as_ref());
+                    .present(Some(root));
             }
             SystemRegionLanguageMsg::SetDefaultDisplayLang(lang) => {
                 self.default_display_lang = lang;
